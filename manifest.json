@@ -1,0 +1,9 @@
+{
+  "name": "Pop Café POS",
+  "short_name": "Pop Café",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f3ef",
+  "theme_color": "#2c1810",
+  "icons": []
+}

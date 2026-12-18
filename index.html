@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2c1810" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Pop Café POS</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --bg: #f6f3ef;
+      --card: #ffffff;
+      --text: #1c1410;
+      --muted: #6b5e57;
+      --border: #e2dad2;
+      --primary: #2c1810;
+      --accent: #d95d16;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --hot: #c2410c;
+      --cold: #0369a1;
+      --frappe: #6d28d9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.35;
+      padding-bottom: 92px;
+    }
+
+    /* Header & Tabs */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .topbar-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px 6px;
+    }
+
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .live-stat {
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(255,255,255,0.15);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.72);
+      padding: 10px 6px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: #fb923c;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 10px 12px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Category Headers */
+    .cat-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin: 12px 0 6px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Menu Item Card */
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--hot);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      user-select: none;
+    }
+
+    .item-card.cold { border-left-color: var(--cold); }
+    .item-card.frappe { border-left-color: var(--frappe); }
+    .item-card.in-cart {
+      background: #fffaf5;
+      border-color: #f59e0b;
+    }
+
+    .item-info {
+      flex: 1;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+
+    .item-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .item-meta {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .item-size {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qty-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f3eee8;
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .qty-btn.plus {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .qty-btn:active { transform: scale(0.95); }
+
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    /* Sticky Bottom Cart Bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1c1410;
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+      box-shadow: 0 -3px 12px rgba(0,0,0,0.2);
+    }
+
+    .cart-summary {
+      flex: 1;
+    }
+
+    .cart-top {
+      font-size: 13px;
+      color: #fed7aa;
+      font-weight: 600;
+    }
+
+    .cart-total {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .cart-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-clear {
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      padding: 12px 12px;
+      font-size: 13px;
+    }
+
+    .btn-checkout {
+      background: #22c55e;
+      color: #052e16;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 12px 20px;
+    }
+
+    /* Checkout Overlay */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-sheet {
+      background: var(--bg);
+      width: 100%;
+      max-width: 640px;
+      max-height: 94vh;
+      overflow-y: auto;
+      border-radius: 16px 16px 0 0;
+      padding: 14px 14px 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      background: var(--border);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .box-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .line-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      font-size: 15px;
+    }
+
+    .combo-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--green-bg);
+      color: var(--green);
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px dashed var(--border);
+      padding-top: 8px;
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    /* Payment Selector */
+    .pay-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .pay-opt {
+      padding: 14px 6px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .pay-opt.selected {
+      border-color: var(--primary);
+      background: #fef3c7;
+      color: var(--primary);
+    }
+
+    .split-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px;
+      font-size: 18px;
+      font-weight: 800;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .quick-split {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: #f3eee8;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-complete {
+      width: 100%;
+      background: var(--green);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 15px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    .btn-complete:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    /* History & Accounting */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .filter-pill {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-weight: 700;
+    }
+
+    .order-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .order-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .badge-cash { background: var(--green-bg); color: var(--green); }
+    .badge-online { background: var(--blue-bg); color: var(--blue); }
+    .badge-both { background: var(--amber-bg); color: var(--amber); }
+
+    .order-items {
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .order-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: var(--red-bg);
+      color: var(--red);
+      border: none;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-secondary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: var(--red);
+      grid-column: span 2;
+    }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand">Pop Café POS</div>
+      <div class="live-stat" id="header-stat">Today: ₹0 (0)</div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="order">Order</button>
+      <button class="tab-btn" data-tab="history" id="tab-history">Orders (0)</button>
+      <button class="tab-btn" data-tab="accounting">Accounting</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ORDER TAB -->
+    <section id="view-order"></section>
+
+    <!-- HISTORY TAB -->
+    <section id="view-history" class="hidden"></section>
+
+    <!-- ACCOUNTING TAB -->
+    <section id="view-accounting" class="hidden"></section>
+  </main>
+
+  <!-- STICKY CART BAR -->
+  <div class="cart-bar hidden" id="cart-bar">
+    <div class="cart-summary">
+      <div class="cart-top" id="cart-bar-top">0 items</div>
+      <div class="cart-total" id="cart-bar-total">₹0</div>
+    </div>
+    <div class="cart-actions">
+      <button class="btn btn-clear" id="btn-clear-cart">Clear</button>
+      <button class="btn btn-checkout" id="btn-open-checkout">Checkout →</button>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="modal-backdrop hidden" id="checkout-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title">Checkout</div>
+        <button class="close-btn" id="btn-close-checkout">Back</button>
+      </div>
+      <div id="checkout-body"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    // ==========================================
+    // 1. MENU & COMBO DEFINITIONS (Exact PDF Data)
+    // ==========================================
+    const MENU = [
+      // Hot Drinks (150 ml)
+      { id: 'cappuccino', name: 'Classic Cappuccino', price: 39, cat: 'hot', size: '150 ml' },
+      { id: 'hot_mocha', name: 'Hot Café Mocha', price: 49, cat: 'hot', size: '150 ml', tier: 49 },
+      { id: 'caramel_latte', name: 'Caramel Latte', price: 49, cat: 'hot', size: '150 ml', tier: 49 },
+
+      // Cold Drinks - Unblended (300 ml)
+      { id: 'iced_latte', name: 'Iced Latte', price: 49, cat: 'cold', size: '300 ml', tier: 49 },
+      { id: 'iced_mocha', name: 'Iced Mocha', price: 59, cat: 'cold', size: '300 ml', tier: 59 },
+      { id: 'iced_caramel_mac', name: 'Iced Caramel Macchiato', price: 59, cat: 'cold', size: '300 ml', tier: 59 },
+
+      // Frappé Series - Blended (300 ml)
+      { id: 'classic_frappe', name: 'Classic Coffee Frappé', price: 59, cat: 'frappe', size: '300 ml', tier: 59 },
+      { id: 'caramel_frappe', name: 'Caramel Frappé', price: 65, cat: 'frappe', size: '300 ml' },
+      { id: 'double_choco_frappe', name: 'Double Choco Frappé', price: 69, cat: 'frappe', size: '300 ml' }
+    ];
+
+    const MENU_MAP = Object.fromEntries(MENU.map(m => [m.id, m]));
+
+    const CATEGORIES = [
+      { key: 'hot', label: 'Hot Drinks (150 ml)' },
+      { key: 'cold', label: 'Cold Drinks — Unblended (300 ml)' },
+      { key: 'frappe', label: 'Frappé Series — Blended (300 ml)' }
+    ];
+
+    // Exact optimal combo solver using memoized search over 6 combo-relevant buckets:
+    // [cap, d49, d59_other, cf, carf, dcf]
+    function calculateCartPricing(cart) {
+      let rawTotal = 0;
+      let totalQty = 0;
+
+      let cap = 0;        // Classic Cappuccino (39)
+      let d49 = 0;        // Hot Café Mocha, Caramel Latte, Iced Latte (49)
+      let d59_other = 0;  // Iced Mocha, Iced Caramel Macchiato (59)
+      let cf = 0;         // Classic Coffee Frappé (59, also part of ₹59 list)
+      let carf = 0;       // Caramel Frappé (65)
+      let dcf = 0;        // Double Choco Frappé (69)
+
+      for (const item of MENU) {
+        const q = cart[item.id] || 0;
+        if (q <= 0) continue;
+        rawTotal += q * item.price;
+        totalQty += q;
+        if (item.id === 'cappuccino') cap += q;
+        else if (item.tier === 49) d49 += q;
+        else if (item.id === 'classic_frappe') cf += q;
+        else if (item.tier === 59) d59_other += q;
+        else if (item.id === 'caramel_frappe') carf += q;
+        else if (item.id === 'double_choco_frappe') dcf += q;
+      }
+
+      const memo = new Map();
+
+      function solve(c, n49, n59o, ncf, ncar, ndcf) {
+        const key = `${c},${n49},${n59o},${ncf},${ncar},${ndcf}`;
+        if (memo.has(key)) return memo.get(key);
+
+        let best = { discount: 0, combos: [] };
+
+        function tryCombo(name, desc, disc, nc, nn49, nn59o, nncf, nncar, nndcf) {
+          const sub = solve(nc, nn49, nn59o, nncf, nncar, nndcf);
+          if (disc + sub.discount > best.discount) {
+            best = {
+              discount: disc + sub.discount,
+              combos: [{ name, desc, discount: disc }, ...sub.combos]
+            };
+          }
+        }
+
+        // 1. Frappé Party (Classic + Caramel + Double Choco) -> Save ₹15
+        if (ncf >= 1 && ncar >= 1 && ndcf >= 1) {
+          tryCombo('Frappé Party', 'Classic + Caramel + Double Choco', 15, c, n49, n59o, ncf - 1, ncar - 1, ndcf - 1);
+        }
+
+        // 2. Frappé Friends (Classic + Caramel) -> Save ₹14
+        if (ncf >= 1 && ncar >= 1) {
+          tryCombo('Frappé Friends', 'Classic + Caramel Frappé', 14, c, n49, n59o, ncf - 1, ncar - 1, ndcf);
+        }
+
+        // 3. Frappé Friends Swap (Classic + Double Choco) -> Save ₹14
+        if (ncf >= 1 && ndcf >= 1) {
+          tryCombo('Frappé Friends (Choco)', 'Classic + Double Choco Frappé', 14, c, n49, n59o, ncf - 1, ncar, ndcf - 1);
+        }
+
+        // 4. Double ₹49 (Any 2 ₹49 drinks) -> Save ₹13
+        if (n49 >= 2) {
+          tryCombo('Double ₹49', 'Any 2 ₹49 drinks', 13, c, n49 - 2, n59o, ncf, ncar, ndcf);
+        }
+
+        // 5. Double ₹59 (Any 2 ₹59 drinks: prioritize non-frappé ₹59 first to keep Classic Frappé free if helpful)
+        if (n59o + ncf >= 2) {
+          if (n59o >= 2) {
+            tryCombo('Double ₹59', 'Any 2 ₹59 drinks', 13, c, n49, n59o - 2, ncf, ncar, ndcf);
+          }
+          if (n59o >= 1 && ncf >= 1) {
+            tryCombo('Double ₹59', 'Any 2 ₹59 drinks', 13, c, n49, n59o - 1, ncf - 1, ncar, ndcf);
+          }
+          if (ncf >= 2) {
+            tryCombo('Double ₹59', 'Any 2 ₹59 drinks', 13, c, n49, n59o, ncf - 2, ncar, ndcf);
+          }
+        }
+
+        // 6. Mix Pair (1 ₹49 + 1 ₹59) -> Save ₹13
+        if (n49 >= 1 && (n59o + ncf) >= 1) {
+          if (n59o >= 1) {
+            tryCombo('Mix Pair', '1 ₹49 + 1 ₹59 drink', 13, c, n49 - 1, n59o - 1, ncf, ncar, ndcf);
+          }
+          if (ncf >= 1) {
+            tryCombo('Mix Pair', '1 ₹49 + 1 ₹59 drink', 13, c, n49 - 1, n59o, ncf - 1, ncar, ndcf);
+          }
+        }
+
+        // 7. Hot Duo (2 × Classic Cappuccino) -> Save ₹10
+        if (c >= 2) {
+          tryCombo('Hot Duo', '2 × Classic Cappuccino', 10, c - 2, n49, n59o, ncf, ncar, ndcf);
+        }
+
+        // 8. Hot & Cold (Classic Cappuccino + any 1 ₹49 drink) -> Save ₹10
+        if (c >= 1 && n49 >= 1) {
+          tryCombo('Hot & Cold', 'Cappuccino + 1 ₹49 drink', 10, c - 1, n49 - 1, n59o, ncf, ncar, ndcf);
+        }
+
+        memo.set(key, best);
+        return best;
+      }
+
+      const result = solve(cap, d49, d59_other, cf, carf, dcf);
+      return {
+        totalQty,
+        rawTotal,
+        discount: result.discount,
+        finalTotal: rawTotal - result.discount,
+        combos: result.combos
+      };
+    }
+
+    // ==========================================
+    // 2. STATE & STORAGE
+    // ==========================================
+    const STORAGE_KEY = 'pop_cafe_pos_orders_v1';
+    const COUNTER_KEY = 'pop_cafe_pos_counter_v1';
+    const SYNC_URL_KEY = 'pop_cafe_pos_sync_url_v1';
+
+    let cart = {}; // { itemId: qty }
+    let orders = loadOrders();
+    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+    let activeTab = 'order';
+    let historyFilter = 'today'; // today | all | cash | online | both
+    let acctDateFilter = getTodayKey(); // today's YYYY-MM-DD or 'all'
+
+    // Checkout state
+    let payMethod = 'online'; // online | cash | both
+    let splitCash = 0;
+    let splitOnline = 0;
+
+    function getTodayKey(ts = Date.now()) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveOrders() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(orders));
+    }
+
+    function nextOrderNumber() {
+      const cur = parseInt(localStorage.getItem(COUNTER_KEY) || '0', 10) + 1;
+      localStorage.setItem(COUNTER_KEY, String(cur));
+      return cur;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
+    }
+
+    // ==========================================
+    // 3. CART ACTIONS
+    // ==========================================
+    function addItem(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderOrderView();
+      updateCartBar();
+    }
+
+    function clearCart() {
+      cart = {};
+      renderOrderView();
+      updateCartBar();
+    }
+
+    function updateCartBar() {
+      const bar = document.getElementById('cart-bar');
+      const pricing = calculateCartPricing(cart);
+      if (pricing.totalQty === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const top = document.getElementById('cart-bar-top');
+      const tot = document.getElementById('cart-bar-total');
+
+      if (pricing.discount > 0) {
+        top.textContent = `${pricing.totalQty} item${pricing.totalQty > 1 ? 's' : ''} • Subtotal ₹${pricing.rawTotal} • Combo -₹${pricing.discount}`;
+      } else {
+        top.textContent = `${pricing.totalQty} item${pricing.totalQty > 1 ? 's' : ''}`;
+      }
+      tot.textContent = `₹${pricing.finalTotal}`;
+    }
+
+    // ==========================================
+    // 4. RENDER VIEWS
+    // ==========================================
+    function updateHeader() {
+      const todayKey = getTodayKey();
+      const todayOrders = orders.filter(o => o.dateKey === todayKey);
+      const sum = todayOrders.reduce((s, o) => s + o.finalTotal, 0);
+      document.getElementById('header-stat').textContent = `Today: ₹${sum} (${todayOrders.length})`;
+      document.getElementById('tab-history').textContent = `Orders (${orders.length})`;
+    }
+
+    function renderOrderView() {
+      const container = document.getElementById('view-order');
+      let html = '';
+      for (const cat of CATEGORIES) {
+        const items = MENU.filter(m => m.cat === cat.key);
+        html += `<div class="cat-title"><span>${cat.label}</span></div>`;
+        for (const item of items) {
+          const q = cart[item.id] || 0;
+          html += `
+            <div class="item-card ${cat.key} ${q > 0 ? 'in-cart' : ''}">
+              <div class="item-info" onclick="addItem('${item.id}', 1)">
+                <div class="item-name">${item.name}</div>
+                <div class="item-meta">₹${item.price}<span class="item-size">• ${item.size}</span></div>
+              </div>
+              <div class="stepper">
+                ${q > 0 ? `<button class="qty-btn" onclick="addItem('${item.id}', -1)">−</button>` : ''}
+                ${q > 0 ? `<span class="qty-val">${q}</span>` : ''}
+                <button class="qty-btn plus" onclick="addItem('${item.id}', 1)">+</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+      container.innerHTML = html;
+    }
+
+    // ==========================================
+    // 5. CHECKOUT MODAL
+    // ==========================================
+    function openCheckout() {
+      const pricing = calculateCartPricing(cart);
+      if (pricing.totalQty === 0) return;
+
+      payMethod = 'online';
+      splitCash = Math.floor(pricing.finalTotal / 2);
+      splitOnline = pricing.finalTotal - splitCash;
+
+      renderCheckoutModal();
+      document.getElementById('checkout-modal').classList.remove('hidden');
+    }
+
+    function closeCheckout() {
+      document.getElementById('checkout-modal').classList.add('hidden');
+    }
+
+    function setPayMethod(m) {
+      payMethod = m;
+      const pricing = calculateCartPricing(cart);
+      if (m === 'both') {
+        splitCash = Math.floor(pricing.finalTotal / 2);
+        splitOnline = pricing.finalTotal - splitCash;
+      }
+      renderCheckoutModal();
+    }
+
+    function onSplitChange(source, val) {
+      const pricing = calculateCartPricing(cart);
+      const total = pricing.finalTotal;
+      let num = parseInt(val, 10);
+      if (isNaN(num) || num < 0) num = 0;
+      if (num > total) num = total;
+
+      if (source === 'cash') {
+        splitCash = num;
+        splitOnline = total - num;
+        const onlineEl = document.getElementById('inp-online');
+        if (onlineEl) onlineEl.value = splitOnline;
+      } else {
+        splitOnline = num;
+        splitCash = total - num;
+        const cashEl = document.getElementById('inp-cash');
+        if (cashEl) cashEl.value = splitCash;
+      }
+      validateSplit();
+    }
+
+    function applyQuickCash(amount) {
+      const pricing = calculateCartPricing(cart);
+      const total = pricing.finalTotal;
+      const c = amount === 'half' ? Math.floor(total / 2) : Math.min(amount, total);
+      splitCash = c;
+      splitOnline = total - c;
+      document.getElementById('inp-cash').value = splitCash;
+      document.getElementById('inp-online').value = splitOnline;
+      validateSplit();
+    }
+
+    function validateSplit() {
+      const pricing = calculateCartPricing(cart);
+      const err = document.getElementById('split-err');
+      const btn = document.getElementById('btn-complete-order');
+      if (payMethod !== 'both') return true;
+      const ok = (splitCash + splitOnline === pricing.finalTotal) && splitCash >= 0 && splitOnline >= 0;
+      if (err) err.textContent = ok ? '' : `Cash + Online must equal ₹${pricing.finalTotal}`;
+      if (btn) btn.disabled = !ok;
+      return ok;
+    }
+
+    function renderCheckoutModal() {
+      const pricing = calculateCartPricing(cart);
+      if (pricing.totalQty === 0) {
+        closeCheckout();
+        return;
+      }
+
+      let itemsHtml = '';
+      for (const item of MENU) {
+        const q = cart[item.id] || 0;
+        if (!q) continue;
+        itemsHtml += `
+          <div class="line-row">
+            <span>${q} × ${item.name}</span>
+            <strong>₹${q * item.price}</strong>
+          </div>
+        `;
+      }
+
+      let combosHtml = '';
+      if (pricing.combos.length > 0) {
+        combosHtml = `<div class="box-title" style="margin-top:10px;">Combo Offers Applied</div>`;
+        for (const c of pricing.combos) {
+          combosHtml += `
+            <div class="combo-row">
+              <span>${c.name} <small style="font-weight:500;">(${c.desc})</small></span>
+              <span>−₹${c.discount}</span>
+            </div>
+          `;
+        }
+      }
+
+      const splitHtml = payMethod === 'both' ? `
+        <div class="split-inputs">
+          <div class="field">
+            <label>Cash (₹)</label>
+            <input type="number" inputmode="numeric" id="inp-cash" value="${splitCash}" oninput="onSplitChange('cash', this.value)" />
+          </div>
+          <div class="field">
+            <label>Online / GPay (₹)</label>
+            <input type="number" inputmode="numeric" id="inp-online" value="${splitOnline}" oninput="onSplitChange('online', this.value)" />
+          </div>
+        </div>
+        <div class="quick-split">
+          <button class="chip-btn" onclick="applyQuickCash('half')">50 / 50</button>
+          <button class="chip-btn" onclick="applyQuickCash(20)">₹20 Cash</button>
+          <button class="chip-btn" onclick="applyQuickCash(50)">₹50 Cash</button>
+          <button class="chip-btn" onclick="applyQuickCash(100)">₹100 Cash</button>
+        </div>
+        <div class="error-msg" id="split-err"></div>
+      ` : '';
+
+      document.getElementById('checkout-body').innerHTML = `
+        <div class="box">
+          <div class="box-title">Order Summary</div>
+          ${itemsHtml}
+          ${combosHtml}
+          ${pricing.discount > 0 ? `
+            <div class="line-row" style="color:var(--muted); margin-top:6px;">
+              <span>Original Price</span>
+              <span>₹${pricing.rawTotal}</span>
+            </div>
+            <div class="line-row" style="color:var(--green); font-weight:700;">
+              <span>Total Combo Savings</span>
+              <span>−₹${pricing.discount}</span>
+            </div>
+          ` : ''}
+          <div class="total-row">
+            <span>To Pay</span>
+            <span>₹${pricing.finalTotal}</span>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">Payment Method</div>
+          <div class="pay-grid">
+            <button class="pay-opt ${payMethod === 'online' ? 'selected' : ''}" onclick="setPayMethod('online')">Online<br/><small>(GPay)</small></button>
+            <button class="pay-opt ${payMethod === 'cash' ? 'selected' : ''}" onclick="setPayMethod('cash')">Cash<br/><small>(Hand)</small></button>
+            <button class="pay-opt ${payMethod === 'both' ? 'selected' : ''}" onclick="setPayMethod('both')">Both<br/><small>(Cash+GPay)</small></button>
+          </div>
+          ${splitHtml}
+        </div>
+
+        <button class="btn-complete" id="btn-complete-order" onclick="completeOrder()">
+          Complete Order • ₹${pricing.finalTotal}
+        </button>
+      `;
+    }
+
+    function completeOrder() {
+      const pricing = calculateCartPricing(cart);
+      if (pricing.totalQty === 0) return;
+
+      let cashAmt = 0;
+      let onlineAmt = 0;
+      if (payMethod === 'cash') {
+        cashAmt = pricing.finalTotal;
+      } else if (payMethod === 'online') {
+        onlineAmt = pricing.finalTotal;
+      } else {
+        if (!validateSplit()) return;
+        cashAmt = splitCash;
+        onlineAmt = splitOnline;
+      }
+
+      const items = MENU.filter(m => (cart[m.id] || 0) > 0).map(m => ({
+        id: m.id,
+        name: m.name,
+        qty: cart[m.id],
+        price: m.price
+      }));
+
+      const now = Date.now();
+      const order = {
+        id: now,
+        orderNo: nextOrderNumber(),
+        ts: now,
+        dateKey: getTodayKey(now),
+        timeStr: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        items,
+        combos: pricing.combos,
+        rawTotal: pricing.rawTotal,
+        discount: pricing.discount,
+        finalTotal: pricing.finalTotal,
+        payMethod,
+        cashAmt,
+        onlineAmt,
+        synced: false
+      };
+
+      orders.unshift(order);
+      saveOrders();
+      cart = {};
+      closeCheckout();
+      renderOrderView();
+      updateCartBar();
+      updateHeader();
+      showToast(`Order #${order.orderNo} saved • ₹${order.finalTotal}`);
+      syncOrderToCloud(order);
+    }
+
+    async function postToSheet(payload) {
+      if (!syncUrl) return false;
+      const res = await fetch(syncUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.ok;
+    }
+
+    async function syncOrderToCloud(order) {
+      if (!syncUrl) return;
+      try {
+        const ok = await postToSheet(order);
+        if (ok) {
+          order.synced = true;
+          saveOrders();
+          if (activeTab === 'history') renderHistoryView();
+          if (activeTab === 'accounting') renderAccountingView();
+        }
+      } catch (e) {
+        // Will remain synced: false and retry when Sync Now or online event fires
+      }
+    }
+
+    async function syncPendingOrders() {
+      if (!syncUrl) {
+        showToast('Paste your Google Sheet URL first');
+        return;
+      }
+      const pending = orders.filter(o => !o.synced).reverse();
+      if (pending.length === 0) {
+        showToast('All orders already synced!');
+        return;
+      }
+      let done = 0;
+      for (const o of pending) {
+        try {
+          if (await postToSheet(o)) {
+            o.synced = true;
+            done++;
+          }
+        } catch (e) {
+          break;
+        }
+      }
+      saveOrders();
+      if (activeTab === 'history') renderHistoryView();
+      if (activeTab === 'accounting') renderAccountingView();
+      showToast(`Synced ${done} of ${pending.length} orders`);
+    }
+
+    function saveSyncUrl() {
+      const inp = document.getElementById('inp-sync-url');
+      syncUrl = (inp ? inp.value : '').trim();
+      localStorage.setItem(SYNC_URL_KEY, syncUrl);
+      renderAccountingView();
+      if (syncUrl) {
+        showToast('Cloud Sync URL saved');
+        syncPendingOrders();
+      } else {
+        showToast('Cloud Sync disabled');
+      }
+    }
+
+    // ==========================================
+    // 6. HISTORY VIEW
+    // ==========================================
+    function deleteOrder(id) {
+      if (!confirm('Delete this order from accounting?')) return;
+      orders = orders.filter(o => o.id !== id);
+      saveOrders();
+      updateHeader();
+      renderHistoryView();
+      showToast('Order deleted');
+      if (syncUrl) {
+        postToSheet({ action: 'delete', id }).catch(() => {});
+      }
+    }
+
+    function setHistoryFilter(f) {
+      historyFilter = f;
+      renderHistoryView();
+    }
+
+    function renderHistoryView() {
+      const todayKey = getTodayKey();
+      const filtered = orders.filter(o => {
+        if (historyFilter === 'today') return o.dateKey === todayKey;
+        if (historyFilter === 'cash') return o.payMethod === 'cash';
+        if (historyFilter === 'online') return o.payMethod === 'online';
+        if (historyFilter === 'both') return o.payMethod === 'both';
+        return true;
+      });
+
+      const filters = [
+        ['today', 'Today'],
+        ['all', 'All'],
+        ['online', 'Online'],
+        ['cash', 'Cash'],
+        ['both', 'Split']
+      ];
+
+      let html = `<div class="filter-row">`;
+      for (const [k, label] of filters) {
+        html += `<button class="filter-pill ${historyFilter === k ? 'active' : ''}" onclick="setHistoryFilter('${k}')">${label}</button>`;
+      }
+      html += `</div>`;
+
+      if (filtered.length === 0) {
+        html += `<div class="box" style="text-align:center; color:var(--muted); padding:24px;">No orders yet.</div>`;
+      } else {
+        for (const o of filtered) {
+          const timeStr = new Date(o.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const itemStr = o.items.map(i => `${i.qty}× ${i.name}`).join(', ');
+          const comboStr = o.combos.length ? `<div style="font-size:12px; color:var(--green); font-weight:700;">Combos: ${o.combos.map(c => `${c.name} (-₹${c.discount})`).join(', ')}</div>` : '';
+          const payLabel = o.payMethod === 'both'
+            ? `Cash ₹${o.cashAmt} + GPay ₹${o.onlineAmt}`
+            : (o.payMethod === 'cash' ? 'Cash' : 'Online (GPay)');
+
+          const syncBadge = syncUrl
+            ? (o.synced ? ' • ☁ Synced' : ' • ⏳ Pending')
+            : '';
+
+          html += `
+            <div class="order-card">
+              <div class="order-head">
+                <span>#${o.orderNo} • ₹${o.finalTotal}</span>
+                <span class="badge badge-${o.payMethod}">${payLabel}</span>
+              </div>
+              <div class="order-items">${itemStr}</div>
+              ${comboStr}
+              <div class="order-foot">
+                <span>${o.dateKey} • ${timeStr}${syncBadge}</span>
+                <button class="del-btn" onclick="deleteOrder(${o.id})">Delete</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      document.getElementById('view-history').innerHTML = html;
+    }
+
+    // ==========================================
+    // 7. ACCOUNTING VIEW
+    // ==========================================
+    function setAcctDate(d) {
+      acctDateFilter = d;
+      renderAccountingView();
+    }
+
+    function getAcctOrders() {
+      if (acctDateFilter === 'all') return orders;
+      return orders.filter(o => o.dateKey === acctDateFilter);
+    }
+
+    function renderAccountingView() {
+      const todayKey = getTodayKey();
+      const uniqueDates = [...new Set(orders.map(o => o.dateKey))];
+      if (!uniqueDates.includes(todayKey)) uniqueDates.unshift(todayKey);
+
+      let dateHtml = `<div class="filter-row">`;
+      for (const d of uniqueDates) {
+        const label = d === todayKey ? `Today (${d})` : d;
+        dateHtml += `<button class="filter-pill ${acctDateFilter === d ? 'active' : ''}" onclick="setAcctDate('${d}')">${label}</button>`;
+      }
+      dateHtml += `<button class="filter-pill ${acctDateFilter === 'all' ? 'active' : ''}" onclick="setAcctDate('all')">All Days</button>`;
+      dateHtml += `</div>`;
+
+      const list = getAcctOrders();
+      let totalSales = 0, totalCash = 0, totalOnline = 0, totalDiscount = 0, totalCups = 0;
+      const itemCounts = Object.fromEntries(MENU.map(m => [m.id, 0]));
+      const comboCounts = {};
+
+      for (const o of list) {
+        totalSales += o.finalTotal;
+        totalCash += o.cashAmt;
+        totalOnline += o.onlineAmt;
+        totalDiscount += o.discount;
+        for (const it of o.items) {
+          itemCounts[it.id] = (itemCounts[it.id] || 0) + it.qty;
+          totalCups += it.qty;
+        }
+        for (const c of o.combos) {
+          if (!comboCounts[c.name]) comboCounts[c.name] = { count: 0, saved: 0 };
+          comboCounts[c.name].count += 1;
+          comboCounts[c.name].saved += c.discount;
+        }
+      }
+
+      let productRows = '';
+      for (const m of MENU) {
+        const q = itemCounts[m.id] || 0;
+        productRows += `
+          <tr>
+            <td>${m.name}</td>
+            <td class="num">${q}</td>
+            <td class="num">₹${q * m.price}</td>
+          </tr>
+        `;
+      }
+
+      let comboRows = '';
+      const comboKeys = Object.keys(comboCounts);
+      if (comboKeys.length === 0) {
+        comboRows = `<tr><td colspan="3" style="color:var(--muted);">No combos applied yet</td></tr>`;
+      } else {
+        for (const k of comboKeys) {
+          comboRows += `
+            <tr>
+              <td>${k}</td>
+              <td class="num">${comboCounts[k].count}</td>
+              <td class="num">−₹${comboCounts[k].saved}</td>
+            </tr>
+          `;
+        }
+      }
+
+      document.getElementById('view-accounting').innerHTML = `
+        ${dateHtml}
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Sales</div>
+            <div class="stat-val">₹${totalSales}</div>
+            <div class="stat-sub">${list.length} orders • ${totalCups} cups</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Combo Discounts</div>
+            <div class="stat-val" style="color:var(--green);">₹${totalDiscount}</div>
+            <div class="stat-sub">Gross: ₹${totalSales + totalDiscount}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Cash in Hand</div>
+            <div class="stat-val" style="color:var(--amber);">₹${totalCash}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Online (GPay)</div>
+            <div class="stat-val" style="color:var(--blue);">₹${totalOnline}</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-title">Product-Wise Sold (${totalCups} cups)</div>
+          <table>
+            <thead>
+              <tr><th>Drink</th><th class="num">Qty</th><th class="num">Gross</th></tr>
+            </thead>
+            <tbody>
+              ${productRows}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="box">
+          <div class="box-title">Combos Applied</div>
+          <table>
+            <thead>
+              <tr><th>Combo</th><th class="num">Count</th><th class="num">Discount</th></tr>
+            </thead>
+            <tbody>
+              ${comboRows}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="box">
+          <div class="box-title">Google Sheets Cloud Sync</div>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">
+            ${syncUrl
+              ? `Status: <strong style="color:var(--green);">${orders.filter(o => !o.synced).length === 0 ? 'All orders synced ✓' : orders.filter(o => !o.synced).length + ' pending sync'}</strong>`
+              : 'Not connected. Paste your Google Apps Script Web App URL to auto-save every order to Google Sheets.'}
+          </div>
+          <input type="url" id="inp-sync-url" placeholder="https://script.google.com/macros/s/.../exec" value="${syncUrl.replace(/"/g, '&quot;')}" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:13px; margin-bottom:8px;" />
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button class="btn btn-secondary" onclick="saveSyncUrl()">Save URL</button>
+            <button class="btn btn-outline" onclick="syncPendingOrders()">Sync Pending (${orders.filter(o => !o.synced).length})</button>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button class="btn btn-secondary" onclick="copySummary()">Copy Summary</button>
+          <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+          <button class="btn btn-danger" onclick="resetAllData()">Reset All Data</button>
+        </div>
+      `;
+    }
+
+    function copySummary() {
+      const list = getAcctOrders();
+      let totalSales = 0, totalCash = 0, totalOnline = 0, totalDiscount = 0, totalCups = 0;
+      const itemCounts = Object.fromEntries(MENU.map(m => [m.id, 0]));
+      for (const o of list) {
+        totalSales += o.finalTotal;
+        totalCash += o.cashAmt;
+        totalOnline += o.onlineAmt;
+        totalDiscount += o.discount;
+        for (const it of o.items) {
+          itemCounts[it.id] += it.qty;
+          totalCups += it.qty;
+        }
+      }
+
+      const lines = [
+        `Pop Café Sales (${acctDateFilter === 'all' ? 'All Days' : acctDateFilter})`,
+        `Orders: ${list.length} | Cups: ${totalCups}`,
+        `Total Sales: ₹${totalSales}`,
+        `Cash: ₹${totalCash}`,
+        `Online (GPay): ₹${totalOnline}`,
+        `Combo Discounts: ₹${totalDiscount}`,
+        `--- Items Sold ---`,
+        ...MENU.filter(m => itemCounts[m.id] > 0).map(m => `${m.name}: ${itemCounts[m.id]}`)
+      ];
+
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Summary copied!')).catch(() => alert(text));
+      } else {
+        alert(text);
+      }
+    }
+
+    function exportCSV() {
+      const list = getAcctOrders();
+      if (list.length === 0) {
+        showToast('No orders to export');
+        return;
+      }
+      const rows = [['OrderNo', 'Date', 'Time', 'Items', 'Combos', 'RawTotal', 'Discount', 'FinalTotal', 'PaymentMethod', 'Cash', 'Online']];
+      for (const o of list) {
+        const t = new Date(o.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const items = o.items.map(i => `${i.qty}x ${i.name}`).join(' | ');
+        const combos = o.combos.map(c => `${c.name} (-${c.discount})`).join(' | ');
+        rows.push([o.orderNo, o.dateKey, t, items, combos, o.rawTotal, o.discount, o.finalTotal, o.payMethod, o.cashAmt, o.onlineAmt]);
+      }
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pop-cafe-${acctDateFilter}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAllData() {
+      const check = prompt('Type RESET to erase all saved orders:');
+      if (check !== 'RESET') return;
+      orders = [];
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(COUNTER_KEY);
+      updateHeader();
+      renderAccountingView();
+      showToast('All data cleared');
+    }
+
+    // ==========================================
+    // 8. NAVIGATION & INIT
+    // ==========================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('view-order').classList.toggle('hidden', activeTab !== 'order');
+        document.getElementById('view-history').classList.toggle('hidden', activeTab !== 'history');
+        document.getElementById('view-accounting').classList.toggle('hidden', activeTab !== 'accounting');
+
+        if (activeTab === 'history') renderHistoryView();
+        if (activeTab === 'accounting') renderAccountingView();
+        updateCartBar();
+        if (activeTab !== 'order') document.getElementById('cart-bar').classList.add('hidden');
+      });
+    });
+
+    document.getElementById('btn-clear-cart').addEventListener('click', clearCart);
+    document.getElementById('btn-open-checkout').addEventListener('click', openCheckout);
+    document.getElementById('btn-close-checkout').addEventListener('click', closeCheckout);
+
+    // Register offline service worker (when served over http/https)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    window.addEventListener('online', () => {
+      if (syncUrl) syncPendingOrders();
+    });
+
+    renderOrderView();
+    updateHeader();
+    updateCartBar();
+  </script>
+</body>
+</html>
