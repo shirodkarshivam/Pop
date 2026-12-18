@@ -817,10 +817,11 @@
     const STORAGE_KEY = 'pop_cafe_pos_orders_v1';
     const COUNTER_KEY = 'pop_cafe_pos_counter_v1';
     const SYNC_URL_KEY = 'pop_cafe_pos_sync_url_v1';
+    const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbxJICbpLLmlVy9B-XVudckIDmWL38JO6xOiEWpbz5HO0U0qYnqBZxHEN3UV0Neh19pMJw/exec';
 
     let cart = {}; // { itemId: qty }
     let orders = loadOrders();
-    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+    let syncUrl = localStorage.getItem(SYNC_URL_KEY) || DEFAULT_SYNC_URL;
     let activeTab = 'order';
     let historyFilter = 'today'; // today | all | cash | online | both
     let acctDateFilter = getTodayKey(); // today's YYYY-MM-DD or 'all'
